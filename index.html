@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ORACLE // NEXUS-WIKI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#05060c;
+  --void2:#0a0e1a;
+  --cyan:#00f0ff;
+  --magenta:#ff2a6d;
+  --violet:#7b2fff;
+  --green:#00ff9c;
+  --amber:#ffb300;
+  --line: rgba(0,240,255,0.16);
+  --text: #d8eaff;
+  --muted: #5d7a99;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--void);color:var(--text);font-family:'Rajdhani',sans-serif;overflow-x:hidden;}
+a{color:var(--cyan);}
+
+/* ===== background scaffolding ===== */
+.scanlines{
+  position:fixed;inset:0;pointer-events:none;z-index:50;mix-blend-mode:overlay;opacity:.35;
+  background:repeating-linear-gradient(to bottom, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 2px, transparent 4px);
+}
+.noise-vignette{
+  position:fixed;inset:0;pointer-events:none;z-index:49;
+  background:radial-gradient(ellipse at 50% 0%, rgba(0,240,255,0.05), transparent 60%),
+              radial-gradient(circle at 50% 100%, rgba(123,47,255,0.10), transparent 60%);
+}
+.grid-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 10%, transparent 75%);
+          mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 10%, transparent 75%);
+  animation: gridmove 16s linear infinite;
+}
+@keyframes gridmove{ from{background-position:0 0,0 0;} to{background-position:48px 96px,48px 96px;} }
+
+.hud-corner{position:fixed;width:90px;height:90px;border:1px solid var(--cyan);opacity:.55;z-index:40;pointer-events:none;}
+.hud-corner.tl{top:14px;left:14px;border-right:none;border-bottom:none;}
+.hud-corner.tr{top:14px;right:14px;border-left:none;border-bottom:none;}
+.hud-corner.bl{bottom:14px;left:14px;border-right:none;border-top:none;}
+.hud-corner.br{bottom:14px;right:14px;border-left:none;border-top:none;}
+
+/* ===== top bar ===== */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:45;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 32px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.12em;
+  color:var(--muted);
+  border-bottom:1px solid var(--line);
+  backdrop-filter: blur(6px);
+  background:linear-gradient(to bottom, rgba(5,6,12,0.85), rgba(5,6,12,0.2));
+}
+.topbar .seg{display:flex;align-items:center;gap:8px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2.4s infinite;}
+@keyframes blink{0%,60%{opacity:1;}70%{opacity:.2;}100%{opacity:1;}}
+.clock{color:var(--cyan);}
+
+/* ===== layout ===== */
+.wrap{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:90px 24px 60px;}
+
+.hero{text-align:center;margin-bottom:48px;position:relative;}
+.eyebrow{
+  font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:.35em;color:var(--magenta);
+  text-transform:uppercase;margin-bottom:18px;
+}
+.eyebrow::before, .eyebrow::after{content:'◆';color:var(--violet);margin:0 12px;font-size:9px;vertical-align:middle;}
+
+h1{
+  font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(38px,7vw,84px);
+  margin:0;line-height:1;letter-spacing:.02em;
+  background:linear-gradient(120deg,#fff 10%, var(--cyan) 45%, var(--violet) 75%, var(--magenta) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 40px rgba(0,240,255,0.25);
+  filter:drop-shadow(0 0 18px rgba(123,47,255,0.25));
+}
+h1 .glitch{position:relative;display:inline-block;}
+.sub{
+  margin-top:18px;font-size:16px;color:var(--muted);font-family:'Share Tech Mono',monospace;
+  letter-spacing:.04em;
+}
+.sub b{color:var(--text);font-weight:400;}
+
+/* central orb */
+.orb-stage{
+  position:relative;width:220px;height:220px;margin:34px auto 10px;
+}
+.orb{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,0.9), rgba(0,240,255,0.5) 25%, rgba(123,47,255,0.55) 55%, transparent 75%);
+  box-shadow:0 0 70px rgba(0,240,255,0.55), 0 0 140px rgba(123,47,255,0.35), inset 0 0 50px rgba(255,255,255,0.2);
+  animation: pulse 3.2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+.orb.thinking{animation: pulseFast 0.85s ease-in-out infinite;}
+@keyframes pulseFast{0%,100%{transform:scale(1);filter:hue-rotate(0deg);}50%{transform:scale(1.12);filter:hue-rotate(40deg);}}
+.ring{position:absolute;border:1px solid var(--cyan);border-radius:50%;opacity:.5;}
+.ring.r1{inset:-18px;animation:spin 9s linear infinite;border-style:dashed;}
+.ring.r2{inset:-38px;border-color:var(--violet);animation:spin 14s linear infinite reverse;}
+.ring.r3{inset:-58px;border-color:var(--magenta);opacity:.25;animation:spin 22s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ===== query console ===== */
+.console{
+  position:relative;margin:30px auto 0;max-width:760px;
+  border:1px solid var(--line);background:linear-gradient(160deg, rgba(15,20,35,0.7), rgba(8,10,20,0.7));
+  border-radius:4px;padding:4px;
+  box-shadow:0 0 60px rgba(0,240,255,0.06), 0 30px 60px -30px rgba(0,0,0,0.8);
+}
+.console-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 14px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);
+  letter-spacing:.15em;border-bottom:1px solid var(--line);
+}
+.console-bar .lights span{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;}
+.l1{background:var(--magenta);} .l2{background:var(--amber);} .l3{background:var(--green);}
+
+.input-row{display:flex;gap:0;padding:18px;align-items:stretch;}
+.input-row input{
+  flex:1;background:transparent;border:1px solid var(--line);border-right:none;
+  color:var(--text);font-family:'Share Tech Mono',monospace;font-size:15px;
+  padding:16px 18px;outline:none;letter-spacing:.02em;
+}
+.input-row input::placeholder{color:var(--muted);}
+.input-row input:focus{border-color:var(--cyan);box-shadow:0 0 18px rgba(0,240,255,0.18) inset;}
+.input-row button{
+  border:1px solid var(--cyan);background:linear-gradient(120deg, rgba(0,240,255,0.15), rgba(123,47,255,0.15));
+  color:#fff;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:.1em;font-size:13px;
+  padding:0 26px;cursor:pointer;transition:all .2s ease;white-space:nowrap;
+}
+.input-row button:hover{background:linear-gradient(120deg, rgba(0,240,255,0.35), rgba(123,47,255,0.35));box-shadow:0 0 24px rgba(0,240,255,0.4);}
+.input-row button:active{transform:scale(.97);}
+.input-row button:disabled{opacity:.4;cursor:not-allowed;}
+
+.quick-row{display:flex;gap:10px;flex-wrap:wrap;padding:0 18px 18px;}
+.chip{
+  font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--cyan);
+  border:1px solid var(--line);padding:6px 12px;border-radius:2px;cursor:pointer;
+  letter-spacing:.05em;transition:.15s;
+}
+.chip:hover{background:rgba(0,240,255,0.08);border-color:var(--cyan);}
+
+/* ===== answer panel ===== */
+.answer-zone{margin-top:40px;min-height:40px;}
+.panel{
+  position:relative;border:1px solid var(--line);background:linear-gradient(160deg, rgba(10,14,26,0.85), rgba(6,8,16,0.85));
+  padding:26px 28px 28px;border-radius:4px;margin-bottom:20px;
+  animation: rise .5s ease both;
+  box-shadow:0 0 50px rgba(123,47,255,0.06);
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.panel::before{
+  content:'';position:absolute;top:0;left:0;width:46px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--violet));
+}
+.panel-head{
+  display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);
+  border-bottom:1px solid var(--line);padding-bottom:10px;
+}
+.panel-head .src-tag{color:var(--green);}
+.panel h2{
+  font-family:'Orbitron',sans-serif;font-size:22px;margin:0 0 14px;color:#fff;letter-spacing:.01em;
+  text-shadow:0 0 16px rgba(0,240,255,0.35);
+}
+.panel p{font-size:16px;line-height:1.7;color:var(--text);margin:0 0 14px;}
+.panel .meta{
+  display:flex;gap:18px;flex-wrap:wrap;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);
+  margin-top:10px;padding-top:14px;border-top:1px dashed var(--line);
+}
+.panel .meta a{color:var(--cyan);text-decoration:none;}
+.panel .meta a:hover{text-decoration:underline;}
+.confbar{width:120px;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px;}
+.confbar span{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--cyan));}
+
+.thumb{float:right;width:120px;height:120px;object-fit:cover;margin-left:18px;margin-bottom:8px;border:1px solid var(--line);filter:saturate(1.15) contrast(1.05);}
+
+.err{border-color:rgba(255,42,109,0.4);}
+.err h2{color:var(--magenta);text-shadow:0 0 16px rgba(255,42,109,0.4);}
+
+.loading-line{
+  font-family:'Share Tech Mono',monospace;color:var(--cyan);font-size:13px;letter-spacing:.1em;
+  display:flex;align-items:center;gap:10px;
+}
+.bar-loader{width:160px;height:3px;background:rgba(0,240,255,0.15);position:relative;overflow:hidden;border-radius:2px;}
+.bar-loader::after{
+  content:'';position:absolute;top:0;left:0;height:100%;width:40%;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:sweep 1.1s linear infinite;
+}
+@keyframes sweep{from{left:-40%;}to{left:100%;}}
+
+.history-head{
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.2em;color:var(--muted);
+  margin:34px 0 14px;display:flex;align-items:center;gap:10px;
+}
+.history-head::after{content:'';flex:1;height:1px;background:var(--line);}
+
+footer{
+  text-align:center;padding:40px 0 30px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);
+  letter-spacing:.08em;border-top:1px solid var(--line);margin-top:40px;
+}
+footer b{color:var(--cyan);}
+
+@media(max-width:680px){
+  .input-row{flex-direction:column;}
+  .input-row input{border-right:1px solid var(--line);margin-bottom:8px;}
+  .thumb{display:none;}
+  .hud-corner{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+<div class="noise-vignette"></div>
+<div class="hud-corner tl"></div>
+<div class="hud-corner tr"></div>
+<div class="hud-corner bl"></div>
+<div class="hud-corner br"></div>
+
+<div class="topbar">
+  <div class="seg"><span class="dot"></span> SYSTÈME EN LIGNE CREE PAR DALI WALID</div>
+  <div class="seg">WALID-SYSTEME <span style="color:var(--violet)">// v2.7.1</span></div>
+  <div class="seg">SOURCE : <span class="clock" id="clockOut">wikipedia.org</span></div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Intelligence Documentaire Autonome</div>
+    <h1>WLD<span class="glitch">.</span>CREATION</h1>
+    <div class="sub">Une IA qui interroge <b>Wikipédia</b> en temps réel pour répondre à vos questions.</div>
+
+    <div class="orb-stage">
+      <div class="ring r3"></div>
+      <div class="ring r2"></div>
+      <div class="ring r1"></div>
+      <div class="orb" id="orb"></div>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="console-bar">
+      <div class="lights"><span class="l1"></span><span class="l2"></span><span class="l3"></span> TERMINAL_REQUÊTE</div>
+      <div>ENCODAGE: UTF-8 // PROTOCOLE: REST</div>
+    </div>
+    <div class="input-row">
+      <input id="q" type="text" placeholder="Pose ta question… ex : Qui était Marie Curie ?" autocomplete="off">
+      <button id="askBtn">INTERROGER ▸</button>
+    </div>
+    <div class="quick-row">
+      <div class="chip" data-q="Qu'est-ce que la photosynthèse ?">Photosynthèse</div>
+      <div class="chip" data-q="Qui était Léonard de Vinci ?">Léonard de Vinci</div>
+      <div class="chip" data-q="Qu'est-ce qu'un trou noir ?">Trou noir</div>
+      <div class="chip" data-q="Qu'est-ce que la tour Eiffel ?">Tour Eiffel</div>
+      <div class="chip" data-q="Qu'est-ce que l'intelligence artificielle ?">Intelligence artificielle</div>
+    </div>
+  </div>
+
+  <div class="answer-zone" id="answerZone"></div>
+
+  <footer>
+    Données fournies par l'API publique <b>Wikipédia (fr)</b> — réponses générées automatiquement à partir des résumés d'articles.
+  </footer>
+</div>
+
+<script>
+const orb = document.getElementById('orb');
+const input = document.getElementById('q');
+const btn = document.getElementById('askBtn');
+const zone = document.getElementById('answerZone');
+const clockOut = document.getElementById('clockOut');
+
+const sources = ['wikipedia.org','fr.wikipedia.org/api','rest_v1/page/summary'];
+let si = 0;
+setInterval(()=>{ si=(si+1)%sources.length; clockOut.textContent = sources[si]; }, 2200);
+
+// Extract a clean search term from a French question
+function extractTerm(q){
+  let t = q.trim();
+  t = t.replace(/^(qu['’]est[- ]ce que|qu['’]est[- ]ce qu['’]|qui (était|est|fut)|que (sais|sait)-tu (de|sur)|parle[- ]moi de|dis[- ]moi|explique[- ]moi|c['’]est quoi)\s*/i, '');
+  t = t.replace(/[?!.]+$/,'').trim();
+  t = t.replace(/^(le|la|les|l['’]|un|une|des)\s+/i,'');
+  return t || q;
+}
+
+function renderLoading(question){
+  const id = 'p'+Date.now();
+  const html = `
+    <div class="panel" id="${id}">
+      <div class="panel-head"><span>REQUÊTE :: "${escapeHtml(question)}"</span><span class="src-tag">ANALYSE…</span></div>
+      <div class="loading-line">
+        <div class="bar-loader"></div>
+        <span>Recherche dans l'index Wikipédia…</span>
+      </div>
+    </div>`;
+  zone.insertAdjacentHTML('afterbegin', html);
+  return document.getElementById(id);
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function ask(question){
+  if(!question || !question.trim()) return;
+  orb.classList.add('thinking');
+  btn.disabled = true;
+  const panel = renderLoading(question);
+  const term = extractTerm(question);
+
+  try{
+    // 1. opensearch to find best matching title
+    const osUrl = `https://fr.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(term)}&limit=1&namespace=0&format=json&origin=*`;
+    const osRes = await fetch(osUrl);
+    const osData = await osRes.json();
+    const title = (osData[1] && osData[1][0]) ? osData[1][0] : term;
+
+    // 2. summary endpoint
+    const sumUrl = `https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+    const sumRes = await fetch(sumUrl);
+    if(!sumRes.ok) throw new Error('not_found');
+    const data = await sumRes.json();
+
+    if(data.type && data.type.includes('disambiguation')){
+      throw new Error('disambiguation');
+    }
+
+    const extract = data.extract || "Aucun résumé disponible pour cet article.";
+    const pageUrl = (data.content_urls && data.content_urls.desktop) ? data.content_urls.desktop.page : '#';
+    const thumb = data.thumbnail ? data.thumbnail.source : null;
+    const confidence = Math.min(96, 60 + Math.round(extract.length/20));
+
+    panel.outerHTML = `
+      <div class="panel">
+        <div class="panel-head">
+          <span>REQUÊTE :: "${escapeHtml(question)}"</span>
+          <span class="src-tag">SOURCE LOCALISÉE</span>
+        </div>
+        ${thumb ? `<img class="thumb" src="${thumb}" alt="">` : ''}
+        <h2>${escapeHtml(data.title)}</h2>
+        <p>${escapeHtml(extract)}</p>
+        <div class="meta">
+          <span>CONFIANCE : ${confidence}% <span class="confbar"><span style="width:${confidence}%"></span></span></span>
+          <span>ARTICLE : <a href="${pageUrl}" target="_blank" rel="noopener">${pageUrl}</a></span>
+        </div>
+      </div>`;
+  }catch(err){
+    let msg = "L'index Wikipédia ne contient aucun article correspondant à cette requête. Reformule ta question ou utilise un terme plus précis.";
+    if(err.message === 'disambiguation'){
+      msg = "Plusieurs articles correspondent à ce terme. Précise ta question (ex : ajoute une date, un domaine, un contexte).";
+    }
+    panel.outerHTML = `
+      <div class="panel err">
+        <div class="panel-head"><span>REQUÊTE :: "${escapeHtml(question)}"</span><span class="src-tag" style="color:var(--magenta)">ÉCHEC</span></div>
+        <h2>SIGNAL NON RÉSOLU</h2>
+        <p>${msg}</p>
+      </div>`;
+  }finally{
+    orb.classList.remove('thinking');
+    btn.disabled = false;
+  }
+}
+
+btn.addEventListener('click', ()=>{ ask(input.value); input.value=''; });
+input.addEventListener('keydown', e=>{ if(e.key==='Enter'){ ask(input.value); input.value=''; } });
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>{ ask(chip.dataset.q); });
+});
+</script>
+
+</body>
+</html>
